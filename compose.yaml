@@ -4,9 +4,16 @@ services:
       context: .
       dockerfile_inline: |
         FROM jenkins/jenkins:2.555.3-jdk21
+        USER root
+        RUN apt-get update \
+          && apt-get install -y --no-install-recommends docker-cli \
+          && rm -rf /var/lib/apt/lists/*
+        USER jenkins
         RUN jenkins-plugin-cli --plugins "workflow-aggregator git docker-workflow"
     image: bc03ec06-jenkins:latest
     container_name: bc03ec06-jenkins
+    group_add:
+      - "0"
     ports:
       - "8080:8080"
       - "50000:50000"
@@ -14,6 +21,7 @@ services:
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
     volumes:
       - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
 
   jenkins-agent-1:
     image: jenkins/agent:jdk21@sha256:86e19047b2293a0f186725405e4bdd691d0bfa8191c515178929eb2798316e85
@@ -41,6 +49,7 @@ services:
       - jenkins-agent-2
     volumes:
       - jenkins_home:/var/jenkins_home:ro
+      - ./config.xml:/tmp/water-tests-config.xml:ro
     entrypoint: ["/bin/bash"]
     command:
       - "-lc"
@@ -98,6 +107,14 @@ services:
             jenkins_cli create-node "$${node_name}" < "/tmp/$${node_name}.xml"
           fi
         done
+
+        if [ -f /tmp/water-tests-config.xml ]; then
+          if jenkins_cli get-job water-tests >/dev/null 2>&1; then
+            jenkins_cli update-job water-tests < /tmp/water-tests-config.xml
+          else
+            jenkins_cli create-job water-tests < /tmp/water-tests-config.xml
+          fi
+        fi
 
   jenkins-ssh-agent:
     image: jenkins/ssh-agent:jdk21@sha256:02bab3f00ace0f1dd466a9bdc2b33be6ee314e3d5e7206581405046d4876dec8
