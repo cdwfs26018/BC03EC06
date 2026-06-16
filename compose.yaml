@@ -10,6 +10,8 @@ services:
     ports:
       - "8080:8080"
       - "50000:50000"
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
     volumes:
       - jenkins_home:/var/jenkins_home
 
@@ -28,6 +30,74 @@ services:
     init: true
     depends_on:
       - jenkins
+
+  jenkins-cli:
+    image: jenkins/jenkins:2.555.3-jdk21
+    profiles:
+      - tools
+    depends_on:
+      - jenkins
+      - jenkins-agent-1
+      - jenkins-agent-2
+    volumes:
+      - jenkins_home:/var/jenkins_home:ro
+    entrypoint: ["/bin/bash"]
+    command:
+      - "-lc"
+      - |
+        set -eu
+
+        JENKINS_URL="http://jenkins:8080"
+        CLI_JAR="/tmp/jenkins-cli.jar"
+
+        until curl -fsS "$${JENKINS_URL}/login" >/dev/null || curl -fsS "$${JENKINS_URL}/" >/dev/null; do
+          sleep 5
+        done
+
+        curl -fsSLo "$${CLI_JAR}" "$${JENKINS_URL}/jnlpJars/jenkins-cli.jar"
+
+        if [ -f /var/jenkins_home/secrets/initialAdminPassword ]; then
+          AUTH="-auth admin:$$(cat /var/jenkins_home/secrets/initialAdminPassword)"
+        else
+          AUTH=""
+        fi
+
+        create_node_xml() {
+          node_name="$$1"
+          cat > "/tmp/$${node_name}.xml" <<EOF
+        <slave>
+          <name>$${node_name}</name>
+          <description>Agent Docker declare par Jenkins CLI</description>
+          <remoteFS>/home/jenkins/agent</remoteFS>
+          <numExecutors>1</numExecutors>
+          <mode>NORMAL</mode>
+          <retentionStrategy class="hudson.slaves.RetentionStrategy\$$Always"/>
+          <launcher class="hudson.slaves.JNLPLauncher">
+            <workDirSettings>
+              <disabled>false</disabled>
+              <workDirPath>/home/jenkins/agent</workDirPath>
+              <internalDir>remoting</internalDir>
+              <failIfWorkDirIsMissing>false</failIfWorkDirIsMissing>
+            </workDirSettings>
+          </launcher>
+          <label>docker-agent</label>
+          <nodeProperties/>
+        </slave>
+        EOF
+        }
+
+        jenkins_cli() {
+          /opt/java/openjdk/bin/java -jar "$${CLI_JAR}" -s "$${JENKINS_URL}" -http $${AUTH} "$$@"
+        }
+
+        for node_name in jenkins-agent-1 jenkins-agent-2; do
+          create_node_xml "$${node_name}"
+          if jenkins_cli get-node "$${node_name}" >/dev/null 2>&1; then
+            jenkins_cli update-node "$${node_name}" < "/tmp/$${node_name}.xml"
+          else
+            jenkins_cli create-node "$${node_name}" < "/tmp/$${node_name}.xml"
+          fi
+        done
 
 volumes:
   jenkins_home:
