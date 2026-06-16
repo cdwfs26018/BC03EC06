@@ -5,6 +5,7 @@ pipeline {
     SOURCE_REPOSITORY_URL = 'https://github.com/turban-sizzle/fluffy-octo-sniffle.git'
     SOURCE_BRANCH = 'main'
     PYTHON_TEST_IMAGE = 'python:3.11-slim@sha256:ae52c5bef62a6bdd42cd1e8dffef86b9cd284bde9427da79839de7a4b983e7ca'
+    WATER_IMAGE = 'water:ci'
   }
 
   stages {
@@ -26,6 +27,19 @@ pipeline {
             python -m pip install -r requirements.txt
             pytest --cov . --cov-report xml
           "
+        '''
+      }
+    }
+
+    stage('Build Water image') {
+      steps {
+        sh '''
+          set -eu
+
+          rm -rf water-source
+          git clone --depth 1 --branch "${SOURCE_BRANCH}" "${SOURCE_REPOSITORY_URL}" water-source
+          cp Dockerfile water-source/Dockerfile
+          docker build --pull -t "${WATER_IMAGE}" water-source
         '''
       }
     }
