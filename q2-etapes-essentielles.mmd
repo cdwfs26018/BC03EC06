@@ -1,0 +1,12 @@
+flowchart LR
+  developer["Developpeur<br/>push sur main"]
+  github["GitHub<br/>depot fluffy-octo-sniffle"]
+  actions["GitHub Actions<br/>workflow build.yaml"]
+  checkout["Recuperation du code<br/>actions/checkout"]
+  python["Preparation Python<br/>Python >= 3.11<br/>setup-python"]
+  dependencies["Installation des dependances<br/>pip install -r requirements.txt"]
+  tests["Tests automatises<br/>pytest + couverture"]
+  quality["Analyse qualite<br/>SonarQube scan"]
+  result["Resultat pipeline<br/>succes ou echec"]
+
+  developer --> github --> actions --> checkout --> python --> dependencies --> tests --> quality --> result
