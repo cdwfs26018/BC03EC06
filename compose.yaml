@@ -99,5 +99,16 @@ services:
           fi
         done
 
+  jenkins-ssh-agent:
+    image: jenkins/ssh-agent:jdk21@sha256:02bab3f00ace0f1dd466a9bdc2b33be6ee314e3d5e7206581405046d4876dec8
+    container_name: bc03ec06-jenkins-ssh-agent
+    environment:
+      JENKINS_AGENT_SSH_PUBKEY: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+kCZuev77UxyFauJWQ4kshtBEHHwTwUmCSXhc3iGb8 bc03ec06-jenkins-ssh-agent"
+    expose:
+      - "22"
+    init: true
+    depends_on:
+      - jenkins
+
 volumes:
   jenkins_home:
