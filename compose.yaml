@@ -1,0 +1,17 @@
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM jenkins/jenkins:2.555.3-jdk21
+        RUN jenkins-plugin-cli --plugins "workflow-aggregator git docker-workflow"
+    image: bc03ec06-jenkins:latest
+    container_name: bc03ec06-jenkins
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+volumes:
+  jenkins_home:
