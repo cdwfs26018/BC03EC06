@@ -13,5 +13,21 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
 
+  jenkins-agent-1:
+    image: jenkins/agent:jdk21@sha256:86e19047b2293a0f186725405e4bdd691d0bfa8191c515178929eb2798316e85
+    container_name: bc03ec06-jenkins-agent-1
+    command: ["sleep", "infinity"]
+    init: true
+    depends_on:
+      - jenkins
+
+  jenkins-agent-2:
+    image: jenkins/agent:jdk21@sha256:86e19047b2293a0f186725405e4bdd691d0bfa8191c515178929eb2798316e85
+    container_name: bc03ec06-jenkins-agent-2
+    command: ["sleep", "infinity"]
+    init: true
+    depends_on:
+      - jenkins
+
 volumes:
   jenkins_home:
