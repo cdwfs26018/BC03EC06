@@ -6,6 +6,7 @@ pipeline {
     SOURCE_BRANCH = 'main'
     PYTHON_TEST_IMAGE = 'python:3.11-slim@sha256:ae52c5bef62a6bdd42cd1e8dffef86b9cd284bde9427da79839de7a4b983e7ca'
     WATER_IMAGE = 'water:ci'
+    REGISTRY_IMAGE = 'localhost:5001/water:ci'
   }
 
   stages {
@@ -40,6 +41,17 @@ pipeline {
           git clone --depth 1 --branch "${SOURCE_BRANCH}" "${SOURCE_REPOSITORY_URL}" water-source
           cp Dockerfile water-source/Dockerfile
           docker build --pull -t "${WATER_IMAGE}" water-source
+        '''
+      }
+    }
+
+    stage('Push Water image to local registry') {
+      steps {
+        sh '''
+          set -eu
+
+          docker tag "${WATER_IMAGE}" "${REGISTRY_IMAGE}"
+          docker push "${REGISTRY_IMAGE}"
         '''
       }
     }
